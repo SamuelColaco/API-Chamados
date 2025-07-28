@@ -1,0 +1,84 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UseRole {
+  admin
+  employee
+  client
+}
+
+enum CallStatus {
+  pending
+  completed
+  cancelled
+}
+
+model User{
+  id String @id @default(uuid())
+
+  name String
+
+  email String @unique
+
+  passwordHash String
+
+  role UseRole @default(client)
+
+  services Service[] @relation("Employee")
+
+  callAsEmployee Call[] @relation("EmployeeCall")
+  callAsClient Call[] @relation("ClientCall")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Service{
+  id String @id @default(uuid())
+
+  employeeId String
+
+  name String
+
+  price Decimal
+
+  Employee User @relation("Employee", fields: [employeeId], references: [id])
+  Call Call[] @relation("ServicesCall")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("services")
+}
+
+model Call{
+  id String @id @default(uuid())
+
+  employeeId String
+  clientId String
+  serviceId String
+
+  name String
+
+  description String @default("No have description")
+
+  status CallStatus @default(pending)
+
+  Employee User @relation("EmployeeCall", fields: [employeeId], references: [id])
+  Client User @relation("ClientCall", fields: [clientId], references: [id])
+  Service Service @relation("ServicesCall", fields: [serviceId], references: [id])
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("calls")
+}
